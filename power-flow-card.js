@@ -1,5 +1,5 @@
 /**
- * Home Energy Flow Card v4.6.2   (vroeger: Power Flow Card)
+ * Home Energy Flow Card v4.7.0   (vroeger: Power Flow Card)
  *
  * Layout:
  *   Kop: icoon, titel, ondertitel met wat er gebeurt, pil met de nettoestand
@@ -44,7 +44,7 @@
  *     icon: mdi:desktop-classic
  */
 
-const PFC_VERSION = '4.6.2';
+const PFC_VERSION = '4.7.0';
 const PFC_WARN = '#f97316';       // net-afname nadert de piekgrens
 const PFC_OVER = '#dc2626';       // net-afname boven de piekgrens
 const PFC_BAT_LOW = 20, PFC_BAT_MID = 50;   // battery_style: battery → rood / oranje / groen
@@ -60,25 +60,25 @@ const PFC_I18N = {
         imp: 'import', exp: 'export', peak: 'piek', limit: 'grens',
         charging: 'laden', discharging: 'ontladen', idle: 'rust', left: 'nog',
         sum_solar: 'zon', sum_dis: 'batterij ontlaadt', sum_cha: 'batterij laadt', sum_grid: 'net', no_power: 'Geen stroom',
-        self_share: 'deel van het verbruik uit eigen zon en batterij', no_config: 'Geen configuratie' },
+        self_share: 'deel van het verbruik uit eigen zon en batterij', no_config: 'Geen configuratie', missing: 'Entiteit niet gevonden' },
   en: { title: 'Energy flow', solar: 'Solar', grid: 'Grid', battery: 'Battery', home: 'Home',
         import: 'Import', export: 'Export', neutral: 'Neutral', peak_warn: 'Near peak limit', peak_over: 'Above peak limit',
         imp: 'import', exp: 'export', peak: 'peak', limit: 'limit',
         charging: 'charging', discharging: 'discharging', idle: 'idle', left: '',
         sum_solar: 'solar', sum_dis: 'battery discharging', sum_cha: 'battery charging', sum_grid: 'grid', no_power: 'No power',
-        self_share: 'share of consumption from own solar and battery', no_config: 'No configuration' },
+        self_share: 'share of consumption from own solar and battery', no_config: 'No configuration', missing: 'Entity not found' },
   fr: { title: "Flux d'énergie", solar: 'Solaire', grid: 'Réseau', battery: 'Batterie', home: 'Maison',
         import: 'Import', export: 'Export', neutral: 'Neutre', peak_warn: 'Proche du pic', peak_over: 'Au-dessus du pic',
         imp: 'import', exp: 'export', peak: 'pic', limit: 'limite',
         charging: 'charge', discharging: 'décharge', idle: 'repos', left: 'encore',
         sum_solar: 'solaire', sum_dis: 'batterie se décharge', sum_cha: 'batterie se charge', sum_grid: 'réseau', no_power: 'Pas de courant',
-        self_share: 'part de la consommation venant du solaire et de la batterie', no_config: 'Aucune configuration' },
+        self_share: 'part de la consommation venant du solaire et de la batterie', no_config: 'Aucune configuration', missing: 'Entité introuvable' },
   de: { title: 'Energiefluss', solar: 'Solar', grid: 'Netz', battery: 'Batterie', home: 'Haus',
         import: 'Bezug', export: 'Einspeisung', neutral: 'Neutral', peak_warn: 'Nahe Spitzenlast', peak_over: 'Über Spitzenlast',
         imp: 'Bezug', exp: 'Einspeisung', peak: 'Spitze', limit: 'Grenze',
         charging: 'lädt', discharging: 'entlädt', idle: 'Ruhe', left: 'noch',
         sum_solar: 'Solar', sum_dis: 'Batterie entlädt', sum_cha: 'Batterie lädt', sum_grid: 'Netz', no_power: 'Kein Strom',
-        self_share: 'Anteil des Verbrauchs aus eigener Solaranlage und Batterie', no_config: 'Keine Konfiguration' },
+        self_share: 'Anteil des Verbrauchs aus eigener Solaranlage und Batterie', no_config: 'Keine Konfiguration', missing: 'Entität nicht gefunden' },
 };
 const pfcTaal = (l) => { l = String(l || '').toLowerCase().split(/[-_]/)[0]; return PFC_I18N[l] ? l : 'en'; };
 const PFC_CONSUMER_MIN_W = 5;     // een verbruiker telt als "aan" boven deze waarde
@@ -243,7 +243,24 @@ class HomeEnergyFlowCard extends HTMLElement {
       if (!changed) return;
     }
     if (this._entityIds) this._seen = this._entityIds.map(id => h.states[id]);
+    this._toonOntbrekend();
     this._updateData();
+  }
+
+  // Sensoren uit de configuratie die in HA niet bestaan: bovenaan melden (onbeschikbaar telt niet).
+  _toonOntbrekend() {
+    const el = this.shadowRoot.getElementById('waarsch');
+    if (!el || !this._hass || !this._entityIds) return;
+    const weg = [...new Set(this._entityIds.filter(id => !this._hass.states[id]))];
+    const key = weg.join(',');
+    if (el.dataset.key === key) return;
+    el.dataset.key = key;
+    el.hidden = !weg.length;
+    el.replaceChildren();
+    if (!weg.length) return;
+    const b = document.createElement('b');
+    b.textContent = this._T.missing + ': ';
+    el.append(b, weg.join(', '));
   }
 
   // ── Taal ───────────────────────────────────────────────────────────────────
@@ -381,6 +398,13 @@ class HomeEnergyFlowCard extends HTMLElement {
       .pil { margin-left: auto; flex: none; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
              background: var(--pfc-tile); color: var(--pfc-sub); }
       .pil:empty { display: none; }
+      /* Melding voor sensoren die niet bestaan (tikfout in de configuratie), zoals de ingebouwde kaarten */
+      .waarsch { margin: 12px 12px 0; padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 1.4;
+                 color: var(--pfc-txt); overflow-wrap: anywhere;
+                 background: color-mix(in srgb, var(--warning-color, #ffa600) 18%, transparent);
+                 border-left: 4px solid var(--warning-color, #ffa600); }
+      .waarsch[hidden] { display: none; }
+      .waarsch b { font-weight: 600; }
       svg { width: 100%; display: block; font-family: inherit; }
       /* Iconen in een HTML-laag boven de SVG (geen foreignObject: WebKit in de app plaatst
          die verkeerd bij geschaalde SVG's). --pfc-s = schaal van de tekening. */
@@ -435,6 +459,7 @@ class HomeEnergyFlowCard extends HTMLElement {
         <div class="kop-tekst"><h2 id="kopTitel"></h2><p id="kopSub"></p></div>
         <div class="pil" id="kopPil"></div>
       </div>
+      <div class="waarsch" id="waarsch" hidden></div>
       <div class="diag" id="diag">
         <svg id="svg" viewBox="0 0 ${P.W} ${H}">
           <g id="lines"></g>
@@ -677,6 +702,7 @@ class HomeEnergyFlowCard extends HTMLElement {
       });
     }
 
+    this._toonOntbrekend();
     this._updateData();
     if (this.isConnected) this._startAnim();
   }
@@ -1103,6 +1129,12 @@ class HomeEnergyFlowCard extends HTMLElement {
     const h = this._L ? this._L.H : 330;
     const bats = this._E && this._E.B && this._E.B.length ? 100 : 0;
     return Math.ceil((h + bats + (this._cfg && this._cfg.title ? 66 : 0)) / 50);
+  }
+
+  // Sectieweergave: standaard over de volle breedte, nooit smaller dan een halve sectie
+  // (anders wordt de tekening onleesbaar klein). Geen rows: de hoogte volgt de breedte.
+  getGridOptions() {
+    return { columns: 12, min_columns: 6 };
   }
 }
 

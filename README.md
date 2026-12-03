@@ -1,6 +1,6 @@
 # Home Energy Flow Card
 
-[![Version](https://img.shields.io/badge/version-4.6.2-blue.svg)](https://github.com/Toolifybe/ha-home-energy-flow-card)
+[![Version](https://img.shields.io/badge/version-4.7.0-blue.svg)](https://github.com/Toolifybe/ha-home-energy-flow-card)
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://hacs.xyz)
 
 Animated energy flow card for Home Assistant (formerly *Power Flow Card*). Visualises real-time energy flows between solar panels, grid, battery, home and individual consumers.
@@ -306,6 +306,9 @@ Browse icons at [pictogrammers.com](https://pictogrammers.com/library/mdi/). Con
 **Consumer keeps flickering in and out**
 → Increase `debounce_seconds` (e.g. to `15` or `30`) to filter out noisy sensor readings.
 
+**Yellow bar "Entity not found"**
+→ The listed sensors do not exist in Home Assistant. Check the spelling of the `entity_id` in Developer Tools → States.
+
 **Which version is loaded?**
 → Open the browser console (F12): the card logs `HOME-ENERGY-FLOW-CARD v4.1.1`.
 
@@ -315,6 +318,11 @@ Browse icons at [pictogrammers.com](https://pictogrammers.com/library/mdi/). Con
 ---
 
 ## Changelog
+
+### v4.7.0
+- A yellow bar at the top lists sensors from the configuration that do not exist in Home Assistant (e.g. a typo in an `entity_id`), like the built-in cards do. Sensors that are only unavailable are not listed.
+- Sections view: the card now starts at full width and cannot be made narrower than half a section.
+- Added an MIT `LICENSE`; removed keys from `hacs.json` that HACS no longer uses.
 
 ### v4.6.2
 - Long consumer names now wrap onto two lines inside the tile instead of running past the card edge (e.g. "Verwarming woonkamer"). Width is measured in the HA font; whatever still does not fit gets "…". The full name stays in the tooltip.
@@ -435,3 +443,9 @@ Browse icons at [pictogrammers.com](https://pictogrammers.com/library/mdi/). Con
 - Configurable node labels via `labels:`
 - Solar surplus detection: charges battery only when solar > home consumption
 - Correct flow direction for all grid/battery combinations
+
+---
+
+## License
+
+MIT, see [LICENSE](LICENSE).
