@@ -1,5 +1,5 @@
 /**
- * Home Energy Flow Card v4.7.0   (vroeger: Power Flow Card)
+ * Home Energy Flow Card v4.8.0   (vroeger: Power Flow Card)
  *
  * Layout:
  *   Kop: icoon, titel, ondertitel met wat er gebeurt, pil met de nettoestand
@@ -44,7 +44,7 @@
  *     icon: mdi:desktop-classic
  */
 
-const PFC_VERSION = '4.7.0';
+const PFC_VERSION = '4.8.0';
 const PFC_WARN = '#f97316';       // net-afname nadert de piekgrens
 const PFC_OVER = '#dc2626';       // net-afname boven de piekgrens
 const PFC_BAT_LOW = 20, PFC_BAT_MID = 50;   // battery_style: battery → rood / oranje / groen
@@ -80,6 +80,89 @@ const PFC_I18N = {
         sum_solar: 'Solar', sum_dis: 'Batterie entlädt', sum_cha: 'Batterie lädt', sum_grid: 'Netz', no_power: 'Kein Strom',
         self_share: 'Anteil des Verbrauchs aus eigener Solaranlage und Batterie', no_config: 'Keine Konfiguration', missing: 'Entität nicht gefunden' },
 };
+// Teksten van de visuele editor: [en, nl, fr, de]
+const PFC_ED = {
+  sec_general:  ['General', 'Algemeen', 'Général', 'Allgemein'],
+  sec_sources:  ['Solar, grid and home', 'Zon, net en huis', 'Solaire, réseau et maison', 'Solar, Netz und Haus'],
+  sec_battery:  ['Battery', 'Batterij', 'Batterie', 'Batterie'],
+  sec_peak:     ['Peak limit (capacity tariff)', 'Piekgrens (capaciteitstarief)', 'Limite de pointe (tarif capacitaire)', 'Spitzenlast (Leistungstarif)'],
+  sec_look:     ['Appearance', 'Weergave', 'Apparence', 'Darstellung'],
+  sec_colors:   ['Colours', 'Kleuren', 'Couleurs', 'Farben'],
+  sec_labels:   ['Names in the diagram', 'Namen in de tekening', 'Noms dans le schéma', 'Namen im Diagramm'],
+  sec_advanced: ['Advanced', 'Geavanceerd', 'Avancé', 'Erweitert'],
+  sec_consumers:['Consumers', 'Verbruikers', 'Consommateurs', 'Verbraucher'],
+  title:        ['Title', 'Titel', 'Titre', 'Titel'],
+  _hide_title:  ['Hide header', 'Kop verbergen', "Masquer l'en-tête", 'Kopfzeile ausblenden'],
+  language:     ['Language', 'Taal', 'Langue', 'Sprache'],
+  lang_auto:    ['Automatic (Home Assistant language)', 'Automatisch (taal van Home Assistant)', 'Automatique (langue de Home Assistant)', 'Automatisch (Sprache von Home Assistant)'],
+  icon:         ['Icon', 'Icoon', 'Icône', 'Symbol'],
+  show_summary: ['Summary under the title', 'Samenvatting onder de titel', 'Résumé sous le titre', 'Zusammenfassung unter dem Titel'],
+  solar_entity: ['Solar power', 'Vermogen zonnepanelen', 'Puissance solaire', 'Solarleistung'],
+  grid_entity:  ['Grid power', 'Vermogen net', 'Puissance réseau', 'Netzleistung'],
+  grid_inverted:['Invert grid sensor', 'Netsensor omkeren', 'Inverser le capteur réseau', 'Netzsensor umkehren'],
+  home_entity:  ['Home consumption', 'Verbruik huis', 'Consommation maison', 'Hausverbrauch'],
+  battery_entity:  ['Battery power (single sensor, old option)', 'Vermogen batterij (één sensor, oude optie)', 'Puissance batterie (un capteur, ancienne option)', 'Batterieleistung (ein Sensor, alte Option)'],
+  battery_entities:['Battery power (one sensor per battery)', 'Vermogen batterij (één sensor per batterij)', 'Puissance batterie (un capteur par batterie)', 'Batterieleistung (ein Sensor pro Batterie)'],
+  battery_inverted:['Invert battery sensors', 'Batterijsensoren omkeren', 'Inverser les capteurs batterie', 'Batteriesensoren umkehren'],
+  battery_soc_entity:  ['State of charge (total)', 'Laadtoestand (totaal)', 'État de charge (total)', 'Ladezustand (gesamt)'],
+  battery_soc_entities:['State of charge per battery', 'Laadtoestand per batterij', 'État de charge par batterie', 'Ladezustand pro Batterie'],
+  battery_stored_energy_entities: ['Stored energy per battery', 'Opgeslagen energie per batterij', 'Énergie stockée par batterie', 'Gespeicherte Energie pro Batterie'],
+  battery_capacity_kwh: ['Total capacity', 'Totale capaciteit', 'Capacité totale', 'Gesamtkapazität'],
+  battery_names:  ['Names of the battery tiles', 'Namen van de batterijtegels', 'Noms des tuiles batterie', 'Namen der Batteriekacheln'],
+  show_batteries: ['Tile per battery', 'Tegel per batterij', 'Tuile par batterie', 'Kachel pro Batterie'],
+  show_battery_level: ['Charge and kWh under the battery', 'Laadtoestand en kWh onder de batterij', 'Charge et kWh sous la batterie', 'Ladung und kWh unter der Batterie'],
+  battery_style: ['Battery', 'Batterij', 'Batterie', 'Batterie'],
+  solar_style:   ['Solar', 'Zon', 'Solaire', 'Solar'],
+  solar_max_power: ['Solar peak power', 'Piekvermogen zonnepanelen', 'Puissance crête solaire', 'Solar-Spitzenleistung'],
+  grid_style:    ['Grid', 'Net', 'Réseau', 'Netz'],
+  grid_max_power:['Gauge scale without peak limit', 'Schaal boogmeter zonder piekgrens', 'Échelle de la jauge sans limite', 'Skala ohne Spitzenlast'],
+  home_style:    ['Home', 'Huis', 'Maison', 'Haus'],
+  peak_entity:   ['Monthly peak', 'Maandpiek', 'Pointe mensuelle', 'Monatsspitze'],
+  peak_limit:    ['Peak limit (fixed)', 'Piekgrens (vast)', 'Limite de pointe (fixe)', 'Spitzenlast-Grenze (fest)'],
+  peak_limit_entity: ['Peak limit from an entity', 'Piekgrens uit een entiteit', "Limite de pointe depuis une entité", 'Spitzenlast-Grenze aus einer Entität'],
+  peak_warn_percent: ['Warn from', 'Waarschuwen vanaf', 'Avertir à partir de', 'Warnen ab'],
+  debounce_seconds: ['Hide consumer after', 'Verbruiker verbergen na', 'Masquer le consommateur après', 'Verbraucher ausblenden nach'],
+  min_power:     ['Do not animate below', 'Niet animeren onder', 'Ne pas animer sous', 'Nicht animieren unter'],
+  solar:   ['Solar', 'Zon', 'Solaire', 'Solar'],
+  grid:    ['Grid', 'Net', 'Réseau', 'Netz'],
+  battery: ['Battery', 'Batterij', 'Batterie', 'Batterie'],
+  home:    ['Home', 'Huis', 'Maison', 'Haus'],
+  consumers: ['Consumers (default)', 'Verbruikers (standaard)', 'Consommateurs (défaut)', 'Verbraucher (Standard)'],
+  entity:  ['Power sensor', 'Vermogensensor', 'Capteur de puissance', 'Leistungssensor'],
+  name:    ['Name', 'Naam', 'Nom', 'Name'],
+  color:   ['Colour', 'Kleur', 'Couleur', 'Farbe'],
+  add:     ['Add consumer', 'Verbruiker toevoegen', 'Ajouter un consommateur', 'Verbraucher hinzufügen'],
+  up:      ['Move up', 'Omhoog', 'Monter', 'Nach oben'],
+  down:    ['Move down', 'Omlaag', 'Descendre', 'Nach unten'],
+  remove:  ['Remove', 'Verwijderen', 'Supprimer', 'Entfernen'],
+  new_consumer: ['New consumer', 'Nieuwe verbruiker', 'Nouveau consommateur', 'Neuer Verbraucher'],
+  no_consumers: ['No consumers yet. Each consumer gets its own tile on the right.', 'Nog geen verbruikers. Elke verbruiker krijgt rechts een eigen tegel.', 'Pas encore de consommateurs. Chaque consommateur reçoit sa propre tuile à droite.', 'Noch keine Verbraucher. Jeder Verbraucher bekommt rechts eine eigene Kachel.'],
+  st_circle: ['Circle', 'Cirkel', 'Cercle', 'Kreis'],
+  st_battery:['Battery that fills up', 'Batterij die volloopt', 'Batterie qui se remplit', 'Batterie, die sich füllt'],
+  st_panel:  ['Solar panel that lights up', 'Zonnepaneel dat oplicht', "Panneau solaire qui s'allume", 'Solarpanel, das aufleuchtet'],
+  st_gauge:  ['Gauge against the peak limit', 'Boogmeter t.o.v. de piekgrens', 'Jauge par rapport à la limite', 'Anzeige gegenüber der Grenze'],
+  st_house:  ['House that fills with own share', 'Huisje dat vult met het eigen aandeel', 'Maison qui se remplit avec la part propre', 'Haus, das sich mit dem Eigenanteil füllt'],
+};
+// Uitleg onder sommige velden: [en, nl, fr, de]
+const PFC_ED_HELP = {
+  title:         ['Empty = the default title in your language', 'Leeg = de standaardtitel in je taal', 'Vide = le titre par défaut dans votre langue', 'Leer = Standardtitel in Ihrer Sprache'],
+  grid_inverted: ['Turn on if your sensor is positive when exporting', 'Aanzetten als je sensor positief is bij teruglevering', "À activer si votre capteur est positif lors de l'injection", 'Einschalten, wenn der Sensor bei Einspeisung positiv ist'],
+  home_entity:   ['Leave empty to calculate it from the energy balance', 'Leeg laten om het te berekenen uit de energiebalans', "Laisser vide pour le calculer à partir du bilan énergétique", 'Leer lassen, um ihn aus der Energiebilanz zu berechnen'],
+  battery_entities: ['The powers are added up', 'De vermogens worden opgeteld', 'Les puissances sont additionnées', 'Die Leistungen werden addiert'],
+  battery_inverted: ['On by default: the sensor is positive when charging', 'Standaard aan: de sensor is positief bij laden', 'Activé par défaut : le capteur est positif en charge', 'Standardmäßig an: Sensor ist beim Laden positiv'],
+  battery_soc_entities: ['Same order as the power sensors', 'In dezelfde volgorde als de vermogensensoren', 'Même ordre que les capteurs de puissance', 'Gleiche Reihenfolge wie die Leistungssensoren'],
+  battery_stored_energy_entities: ['Wh or kWh; summed under the battery', 'Wh of kWh; opgeteld onder de batterij', 'Wh ou kWh ; additionnée sous la batterie', 'Wh oder kWh; unter der Batterie addiert'],
+  battery_capacity_kwh: ['Used for the state of charge when there is no sensor for it', 'Voor de laadtoestand als daar geen sensor voor is', "Pour l'état de charge s'il n'y a pas de capteur", 'Für den Ladezustand, wenn es keinen Sensor gibt'],
+  battery_names:  ['One name per battery, in the same order', 'Eén naam per batterij, in dezelfde volgorde', 'Un nom par batterie, dans le même ordre', 'Ein Name pro Batterie, gleiche Reihenfolge'],
+  show_batteries: ['Only with 2 or more batteries', 'Enkel bij 2 of meer batterijen', 'Seulement avec 2 batteries ou plus', 'Nur bei 2 oder mehr Batterien'],
+  solar_max_power: ['For the solar panel style', 'Voor de stijl zonnepaneel', 'Pour le style panneau solaire', 'Für den Stil Solarpanel'],
+  peak_entity:   ['W or kW', 'W of kW', 'W ou kW', 'W oder kW'],
+  peak_limit_entity: ['Sensor or input_number (W or kW); takes priority over the fixed limit', 'Sensor of input_number (W of kW); gaat voor op de vaste grens', 'Capteur ou input_number (W ou kW) ; prioritaire sur la limite fixe', 'Sensor oder input_number (W oder kW); hat Vorrang vor der festen Grenze'],
+  peak_warn_percent: ['The grid turns orange from this share of the limit', 'Het net kleurt oranje vanaf dit deel van de grens', 'Le réseau devient orange à partir de cette part de la limite', 'Das Netz wird ab diesem Anteil der Grenze orange'],
+  debounce_seconds: ['Seconds at 0 W before a consumer disappears', 'Seconden op 0 W voor een verbruiker verdwijnt', 'Secondes à 0 W avant que le consommateur disparaisse', 'Sekunden bei 0 W, bevor ein Verbraucher verschwindet'],
+  min_power:     ['Smaller flows get no moving dots', 'Kleinere stromen krijgen geen bewegende bolletjes', 'Les flux plus petits sont sans points animés', 'Kleinere Flüsse bekommen keine bewegten Punkte'],
+};
+const PFC_ED_LANG = ['en', 'nl', 'fr', 'de'];
 const pfcTaal = (l) => { l = String(l || '').toLowerCase().split(/[-_]/)[0]; return PFC_I18N[l] ? l : 'en'; };
 const PFC_CONSUMER_MIN_W = 5;     // een verbruiker telt als "aan" boven deze waarde
 const PFC_SPAWN_MS       = 420;   // om de hoeveel ms er nieuwe stippen vertrekken
@@ -155,7 +238,11 @@ class HomeEnergyFlowCard extends HTMLElement {
     };
   }
 
-  // Geen getConfigElement: er is geen visuele editor, HA toont dan de YAML-editor.
+  // Visuele editor (sinds v4.8.0); de YAML-editor blijft beschikbaar via "Code-editor tonen".
+  static getConfigElement() {
+    return document.createElement('home-energy-flow-card-editor');
+  }
+
   static getStubConfig() {
     return { solar_entity: 'sensor.solar_power', grid_entity: 'sensor.grid_power' };
   }
@@ -1136,6 +1223,375 @@ class HomeEnergyFlowCard extends HTMLElement {
   getGridOptions() {
     return { columns: 12, min_columns: 6 };
   }
+}
+
+// ------------------------------------------------------------------ visuele editor
+// Gebruikt ha-form van Home Assistant zelf. Regels:
+// - wat niet in het formulier staat (onbekende of oude opties) blijft onaangeroerd;
+// - een veld leegmaken of terugzetten op de standaardwaarde haalt de optie uit de YAML;
+// - kleuren zijn #rrggbb; een andere kleur (bv. var(--primary-text-color)) blijft staan zolang je ze niet wijzigt.
+const PFC_ED_DEFAULTS = {
+  show_summary: false, grid_inverted: false, battery_inverted: true, show_batteries: true, show_battery_level: true,
+  battery_style: 'circle', solar_style: 'circle', grid_style: 'circle', home_style: 'circle', language: 'auto',
+  solar_max_power: 5000, grid_max_power: 5000, peak_warn_percent: 90, debounce_seconds: 8, min_power: 10,
+};
+const PFC_ED_COLOR_KEYS = ['solar', 'grid', 'battery', 'home', 'consumers'];
+// Wat het kleurveld toont als er geen kleur ingesteld is (huis volgt standaard de tekstkleur van het thema)
+const PFC_ED_COLOR_DEF = { solar: '#f59e0b', grid: '#3b82f6', battery: '#e5484d', home: '#475569', consumers: '#22a55a' };
+const PFC_ED_LABEL_KEYS = ['solar', 'grid', 'battery', 'home'];
+
+function pfcHexNaarRgb(v) {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(v || '').trim());
+  if (!m) return null;
+  let h = m[1];
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+}
+function pfcRgbNaarHex(a) {
+  return '#' + a.map(x => Math.max(0, Math.min(255, Math.round(+x || 0))).toString(16).padStart(2, '0')).join('');
+}
+
+class HomeEnergyFlowCardEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._config = {};
+    this._hass = null;
+    this._form = null;
+    this._lijst = null;
+    this._sig = '';
+    this._open = new Set();     // welke verbruikers opengeklapt zijn
+  }
+
+  set hass(h) {
+    this._hass = h;
+    if (this._form) this._form.hass = h;
+    if (this._lijst) this._lijst.querySelectorAll('ha-form').forEach(f => { f.hass = h; });
+    if (!this._form && this.isConnected) this._render();
+  }
+
+  setConfig(config) {
+    this._config = { ...(config || {}) };
+    this._render();
+  }
+
+  connectedCallback() { this._render(); }
+
+  _t(k) {
+    const r = PFC_ED[k];
+    if (!r) return k;
+    const i = PFC_ED_LANG.indexOf(this._taal());
+    return r[i < 0 ? 0 : i];
+  }
+  _help(k) {
+    const r = PFC_ED_HELP[k];
+    if (!r) return undefined;
+    const i = PFC_ED_LANG.indexOf(this._taal());
+    return r[i < 0 ? 0 : i];
+  }
+  _taal() {
+    const h = this._hass;
+    return pfcTaal((h && ((h.locale && h.locale.language) || h.language)) || navigator.language);
+  }
+
+  _schema() {
+    const c = this._config;
+    const sensor = { entity: { filter: { domain: 'sensor' } } };
+    const sensoren = { entity: { multiple: true, filter: { domain: 'sensor' } } };
+    const getal = (unit, min, max, step) => ({ number: { mode: 'box', min, max, step: step || 1, unit_of_measurement: unit } });
+    const keuze = (opties) => ({ select: { mode: 'dropdown', options: opties.map(o => ({ value: o, label: this._t('st_' + o) })) } });
+    const bat = [
+      { name: 'battery_entities', selector: sensoren },
+      ...(c.battery_entity ? [{ name: 'battery_entity', selector: sensor }] : []),
+      { name: 'battery_inverted', selector: { boolean: {} } },
+      { name: 'battery_soc_entities', selector: sensoren },
+      { name: 'battery_soc_entity', selector: sensor },
+      { name: 'battery_stored_energy_entities', selector: sensoren },
+      { name: 'battery_capacity_kwh', selector: getal('kWh', 0, 1000, 0.01) },
+      { name: 'battery_names', selector: { text: { multiple: true } } },
+      { name: 'show_batteries', selector: { boolean: {} } },
+      { name: 'show_battery_level', selector: { boolean: {} } },
+    ];
+    return [
+      { type: 'expandable', name: '', flatten: true, title: this._t('sec_general'), icon: 'mdi:cog-outline', expanded: true, schema: [
+        { name: 'title', selector: { text: {} } },
+        { name: '_hide_title', selector: { boolean: {} } },
+        { type: 'grid', name: '', schema: [
+          { name: 'icon', selector: { icon: {} } },
+          { name: 'language', selector: { select: { mode: 'dropdown', options: [
+            { value: 'auto', label: this._t('lang_auto') }, { value: 'nl', label: 'Nederlands' },
+            { value: 'en', label: 'English' }, { value: 'fr', label: 'Français' }, { value: 'de', label: 'Deutsch' }] } } },
+        ] },
+        { name: 'show_summary', selector: { boolean: {} } },
+      ] },
+      { type: 'expandable', name: '', flatten: true, title: this._t('sec_sources'), icon: 'mdi:transmission-tower', expanded: true, schema: [
+        { name: 'solar_entity', selector: sensor },
+        { name: 'grid_entity', selector: sensor },
+        { name: 'grid_inverted', selector: { boolean: {} } },
+        { name: 'home_entity', selector: sensor },
+      ] },
+      { type: 'expandable', name: '', flatten: true, title: this._t('sec_battery'), icon: 'mdi:home-battery-outline', schema: bat },
+      { type: 'expandable', name: '', flatten: true, title: this._t('sec_peak'), icon: 'mdi:chart-bell-curve-cumulative', schema: [
+        { name: 'peak_entity', selector: sensor },
+        { type: 'grid', name: '', schema: [
+          { name: 'peak_limit', selector: getal('W', 0, 100000, 1) },
+          { name: 'peak_warn_percent', selector: getal('%', 1, 100, 1) },
+        ] },
+        { name: 'peak_limit_entity', selector: { entity: { filter: [{ domain: 'sensor' }, { domain: 'input_number' }, { domain: 'number' }] } } },
+      ] },
+      { type: 'expandable', name: '', flatten: true, title: this._t('sec_look'), icon: 'mdi:palette-swatch-outline', schema: [
+        { type: 'grid', name: '', schema: [
+          { name: 'solar_style', selector: keuze(['circle', 'panel']) },
+          { name: 'solar_max_power', selector: getal('W', 1, 100000, 1) },
+          { name: 'grid_style', selector: keuze(['circle', 'gauge']) },
+          { name: 'grid_max_power', selector: getal('W', 1, 100000, 1) },
+          { name: 'battery_style', selector: keuze(['circle', 'battery']) },
+          { name: 'home_style', selector: keuze(['circle', 'house']) },
+        ] },
+      ] },
+      { type: 'expandable', name: 'colors', title: this._t('sec_colors'), icon: 'mdi:format-color-fill', schema:
+        PFC_ED_COLOR_KEYS.map(k => ({ name: k, selector: { color_rgb: {} } })) },
+      { type: 'expandable', name: 'labels', title: this._t('sec_labels'), icon: 'mdi:label-outline', schema: [
+        { type: 'grid', name: '', schema: PFC_ED_LABEL_KEYS.map(k => ({ name: k, selector: { text: {} } })) },
+      ] },
+      { type: 'expandable', name: '', flatten: true, title: this._t('sec_advanced'), icon: 'mdi:tune-variant', schema: [
+        { type: 'grid', name: '', schema: [
+          { name: 'debounce_seconds', selector: getal('s', 0, 600, 1) },
+          { name: 'min_power', selector: getal('W', 0, 10000, 1) },
+        ] },
+      ] },
+    ];
+  }
+
+  // Configuratie → wat het formulier toont (standaardwaarden ingevuld, kleuren als [r, g, b])
+  _data() {
+    const c = this._config, d = { ...PFC_ED_DEFAULTS };
+    for (const k in c) if (k !== 'colors' && k !== 'labels' && k !== 'entities' && k !== 'type') d[k] = c[k];
+    d._hide_title = c.title === false;
+    d.title = c.title === false ? '' : (c.title || '');
+    if (!c.language) d.language = 'auto';
+    d.colors = {};
+    for (const k of PFC_ED_COLOR_KEYS) {
+      d.colors[k] = pfcHexNaarRgb((c.colors || {})[k]) || pfcHexNaarRgb(PFC_ED_COLOR_DEF[k]);
+    }
+    d.labels = { ...(c.labels || {}) };
+    return d;
+  }
+
+  // Kleur uit het formulier → wat in de YAML komt. `oud` = wat er stond, `getoond` = wat het veld toonde.
+  // Ongewijzigd: blijft zoals het stond (ook een CSS-kleur); gewijzigd: #rrggbb; leeggemaakt: weg.
+  _kleur(w, oud, getoond) {
+    if (!Array.isArray(w) || w.length !== 3) return pfcHexNaarRgb(oud) ? undefined : oud;
+    const hex = pfcRgbNaarHex(w);
+    return hex === getoond ? oud : hex;
+  }
+
+  _leeg(v) {
+    return v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+  }
+
+  // Formulier → configuratie
+  _vanFormulier(v) {
+    const oud = this._config, n = { ...oud };
+    const velden = new Set();
+    const loop = (s) => s.forEach(x => { if (x.schema) loop(x.schema); else velden.add(x.name); });
+    loop(this._schema().filter(x => x.name !== 'colors' && x.name !== 'labels'));
+    for (const k of velden) {
+      if (k === '_hide_title' || k === 'title') continue;
+      let w = v[k];
+      if (Array.isArray(w)) w = w.filter(x => !this._leeg(x));
+      if (this._leeg(w)) delete n[k];
+      else if (JSON.stringify(w) === JSON.stringify(oud[k])) continue;              // ongewijzigd: laten zoals het stond
+      else if (k in PFC_ED_DEFAULTS && w === PFC_ED_DEFAULTS[k]) delete n[k];       // terug naar standaard: uit de YAML
+      else n[k] = w;
+    }
+    if (v._hide_title) n.title = false;
+    else if (this._leeg(v.title)) delete n.title;
+    else n.title = v.title;
+    // kleuren: enkel #rrggbb wordt via het formulier gezet; andere kleuren blijven staan tot je ze wijzigt
+    const kl = { ...(oud.colors || {}) };
+    for (const k of PFC_ED_COLOR_KEYS) {
+      const o = kl[k];
+      const getoond = pfcRgbNaarHex(pfcHexNaarRgb(o) || pfcHexNaarRgb(PFC_ED_COLOR_DEF[k]));
+      const w = this._kleur((v.colors || {})[k], o, getoond);
+      if (w === undefined) delete kl[k]; else kl[k] = w;
+    }
+    if (Object.keys(kl).length) n.colors = kl; else delete n.colors;
+    const lb = { ...(oud.labels || {}) };
+    for (const k of PFC_ED_LABEL_KEYS) {
+      const w = (v.labels || {})[k];
+      if (this._leeg(w)) delete lb[k]; else lb[k] = w;
+    }
+    if (Object.keys(lb).length) n.labels = lb; else delete n.labels;
+    return n;
+  }
+
+  _stuur(config) {
+    this._config = config;
+    const ev = new Event('config-changed', { bubbles: true, composed: true });
+    ev.detail = { config };
+    this.dispatchEvent(ev);
+  }
+
+  _render() {
+    if (!this.isConnected) return;
+    if (!this._form) {
+      this.shadowRoot.innerHTML = `<style>
+        :host { display: block; }
+        .kop { display: flex; align-items: center; gap: 8px; margin: 24px 0 8px; font-weight: 500; font-size: 1.05em; }
+        .kop ha-icon { color: var(--secondary-text-color); }
+        .leeg { color: var(--secondary-text-color); margin: 0 0 8px; }
+        details { border: 1px solid var(--divider-color, #e0e0e0); border-radius: 12px; margin-bottom: 8px; background: var(--card-background-color); }
+        summary { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; cursor: pointer; list-style: none; min-height: 40px; }
+        summary::-webkit-details-marker { display: none; }
+        summary .naam { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        summary ha-icon.pijl { transition: transform .2s; color: var(--secondary-text-color); }
+        details[open] summary ha-icon.pijl { transform: rotate(90deg); }
+        .rij { padding: 0 12px 12px; }
+        button.ik { background: none; border: 0; border-radius: 50%; width: 36px; height: 36px; cursor: pointer; color: var(--secondary-text-color); display: inline-flex; align-items: center; justify-content: center; }
+        button.ik:hover:not(:disabled) { background: var(--secondary-background-color, rgba(0,0,0,.06)); }
+        button.ik:disabled { opacity: .3; cursor: default; }
+        button.ik:focus-visible, button.toe:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+        button.toe { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 8px 14px; border-radius: 18px; cursor: pointer;
+          border: 1px solid var(--primary-color); background: none; color: var(--primary-color); font: inherit; font-weight: 500; }
+      </style>
+      <ha-form></ha-form>
+      <div class="kop"><ha-icon icon="mdi:power-plug-outline"></ha-icon><span class="kt"></span></div>
+      <div class="lijst"></div>
+      <button type="button" class="toe"><ha-icon icon="mdi:plus"></ha-icon><span></span></button>`;
+      this._form = this.shadowRoot.querySelector('ha-form');
+      this._lijst = this.shadowRoot.querySelector('.lijst');
+      this._form.computeLabel = (s) => this._t(s.name);
+      this._form.computeHelper = (s) => this._help(s.name);
+      this._form.addEventListener('value-changed', (e) => {
+        e.stopPropagation();
+        this._stuur(this._vanFormulier(e.detail.value || {}));
+      });
+      this.shadowRoot.querySelector('button.toe').addEventListener('click', () => {
+        const lijst = [...(this._config.entities || [])];
+        lijst.push({ entity: '' });
+        this._open.add(lijst.length - 1);
+        this._stuur({ ...this._config, entities: lijst });
+        this._render();
+      });
+    }
+    if (this._hass) this._form.hass = this._hass;
+    const sk = this._taal() + '|' + !!this._config.battery_entity;   // schema enkel opnieuw maken als het echt verandert
+    if (sk !== this._schemaKey) { this._schemaKey = sk; this._form.schema = this._schema(); }
+    this._form.data = this._data();
+    this.shadowRoot.querySelector('.kt').textContent = this._t('sec_consumers');
+    this.shadowRoot.querySelector('button.toe span').textContent = this._t('add');
+    this._renderLijst();
+  }
+
+  _naamVan(e) {
+    const st = e.entity && this._hass && this._hass.states[e.entity];
+    return e.name || (st && st.attributes.friendly_name) || e.entity || this._t('new_consumer');
+  }
+
+  _renderLijst() {
+    const lijst = Array.isArray(this._config.entities) ? this._config.entities : [];
+    const sig = lijst.length + '|' + this._taal();
+    if (sig !== this._sig) {        // aantal of taal veranderd: opnieuw opbouwen, anders enkel bijwerken (focus blijft)
+      this._sig = sig;
+      this._lijst.replaceChildren();
+      if (!lijst.length) {
+        const p = document.createElement('p');
+        p.className = 'leeg';
+        p.textContent = this._t('no_consumers');
+        this._lijst.appendChild(p);
+      }
+      lijst.forEach((_, i) => this._lijst.appendChild(this._maakRij(i, lijst.length)));
+    }
+    this._lijst.querySelectorAll('details').forEach((d, i) => {
+      const e = lijst[i] || {};
+      d.querySelector('.naam').textContent = this._naamVan(e);
+      d.querySelector('summary > ha-icon.ico').setAttribute('icon', e.icon && e.icon !== 'default' ? e.icon : 'mdi:power-plug-outline');
+      const f = d.querySelector('ha-form');
+      if (this._hass) f.hass = this._hass;
+      f.data = { entity: e.entity || '', name: e.name || '', icon: e.icon && e.icon !== 'default' ? e.icon : '', color: this._rgbVerbruiker(e) };
+    });
+  }
+
+  _rgbVerbruiker(e) {
+    return pfcHexNaarRgb(e.color) || pfcHexNaarRgb((this._config.colors || {}).consumers) || pfcHexNaarRgb(PFC_ED_COLOR_DEF.consumers);
+  }
+
+  _maakRij(i, n) {
+    const d = document.createElement('details');
+    if (this._open.has(i)) d.open = true;
+    d.addEventListener('toggle', () => { if (d.open) this._open.add(i); else this._open.delete(i); });
+    const s = document.createElement('summary');
+    s.innerHTML = '<ha-icon class="pijl" icon="mdi:chevron-right"></ha-icon><ha-icon class="ico"></ha-icon><span class="naam"></span>';
+    const knop = (icoon, titel, uit, doe) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ik'; b.title = titel; b.setAttribute('aria-label', titel); b.disabled = uit;
+      b.innerHTML = `<ha-icon icon="${icoon}"></ha-icon>`;
+      b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); doe(); });
+      s.appendChild(b);
+    };
+    knop('mdi:arrow-up', this._t('up'), i === 0, () => this._verschuif(i, -1));
+    knop('mdi:arrow-down', this._t('down'), i === n - 1, () => this._verschuif(i, 1));
+    knop('mdi:delete-outline', this._t('remove'), false, () => this._verwijder(i));
+    d.appendChild(s);
+    const rij = document.createElement('div');
+    rij.className = 'rij';
+    const f = document.createElement('ha-form');
+    f.schema = [
+      { name: 'entity', required: true, selector: { entity: { filter: { domain: 'sensor' } } } },
+      { type: 'grid', name: '', schema: [
+        { name: 'name', selector: { text: {} } },
+        { name: 'icon', selector: { icon: {} } },
+      ] },
+      { name: 'color', selector: { color_rgb: {} } },
+    ];
+    f.computeLabel = (x) => this._t(x.name);
+    f.addEventListener('value-changed', (ev) => {
+      ev.stopPropagation();
+      const v = ev.detail.value || {};
+      const lijst = [...(this._config.entities || [])];
+      const oud = lijst[i] || {};
+      const nieuw = { ...oud, entity: v.entity || '' };
+      for (const k of ['name', 'icon']) { if (this._leeg(v[k])) delete nieuw[k]; else nieuw[k] = v[k]; }
+      const kleur = this._kleur(v.color, oud.color, pfcRgbNaarHex(this._rgbVerbruiker(oud)));
+      if (kleur === undefined) delete nieuw.color; else nieuw.color = kleur;
+      lijst[i] = nieuw;
+      this._stuur({ ...this._config, entities: lijst });
+      this._renderLijst();
+    });
+    rij.appendChild(f);
+    d.appendChild(rij);
+    return d;
+  }
+
+  _verschuif(i, r) {
+    const lijst = [...(this._config.entities || [])];
+    const j = i + r;
+    if (j < 0 || j >= lijst.length) return;
+    [lijst[i], lijst[j]] = [lijst[j], lijst[i]];
+    const oi = this._open.has(i), oj = this._open.has(j);
+    this._open.delete(i); this._open.delete(j);
+    if (oi) this._open.add(j);
+    if (oj) this._open.add(i);
+    this._sig = '';                 // volgorde veranderd: rijen opnieuw opbouwen
+    this._stuur({ ...this._config, entities: lijst });
+    this._renderLijst();
+  }
+
+  _verwijder(i) {
+    const lijst = [...(this._config.entities || [])];
+    lijst.splice(i, 1);
+    this._open = new Set([...this._open].filter(x => x !== i).map(x => x > i ? x - 1 : x));
+    const n = { ...this._config };
+    if (lijst.length) n.entities = lijst; else delete n.entities;
+    this._sig = '';
+    this._stuur(n);
+    this._renderLijst();
+  }
+}
+
+if (!customElements.get('home-energy-flow-card-editor')) {
+  customElements.define('home-energy-flow-card-editor', HomeEnergyFlowCardEditor);
 }
 
 if (!customElements.get('home-energy-flow-card')) {

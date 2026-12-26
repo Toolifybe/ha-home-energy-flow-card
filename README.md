@@ -1,6 +1,6 @@
 # Home Energy Flow Card
 
-[![Version](https://img.shields.io/badge/version-4.7.0-blue.svg)](https://github.com/Toolifybe/ha-home-energy-flow-card)
+[![Version](https://img.shields.io/badge/version-4.8.0-blue.svg)](https://github.com/Toolifybe/ha-home-energy-flow-card)
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg)](https://hacs.xyz)
 
 Animated energy flow card for Home Assistant (formerly *Power Flow Card*). Visualises real-time energy flows between solar panels, grid, battery, home and individual consumers.
@@ -27,7 +27,8 @@ Animated energy flow card for Home Assistant (formerly *Power Flow Card*). Visua
   - house that fills up with the share of consumption coming from your own solar and battery
 - Tap any circle, consumer or battery tile to open the standard Home Assistant more-info dialog with history
 - Speaks English, Dutch, French and German: follows the Home Assistant language automatically (or set `language`)
-- Configurable colours, labels, title and icon via YAML
+- Visual editor: set up everything with sensor pickers, switches and colour pickers, including the list of consumers (add, reorder, remove). The YAML editor stays available
+- Configurable colours, labels, title and icon
 
 ---
 
@@ -55,6 +56,14 @@ Marketplace handles copying the file, registering the resource and future update
 
 > **Upgrading from Power Flow Card?** `type: custom:power-flow-card` keeps working, unless another card
 > (such as ulic75/power-flow-card) already uses that name. Switch to `custom:home-energy-flow-card` when convenient.
+
+## Visual editor
+
+Add the card from the dashboard (**Add card** → *Home Energy Flow Card*) and fill in the fields. The options are grouped in sections: General, Solar/grid/home, Battery, Peak limit, Appearance, Colours, Names and Advanced, with the consumers underneath. The editor follows the Home Assistant language (English, Dutch, French, German).
+
+- Fields left empty or set back to their default are left out of the YAML, so it stays short.
+- Options the editor does not show (such as a colour written as `var(--my-colour)`) are kept as they are.
+- *Show code editor* switches to YAML at any time; both stay in sync.
 
 ## Minimal configuration
 
@@ -318,6 +327,12 @@ Browse icons at [pictogrammers.com](https://pictogrammers.com/library/mdi/). Con
 ---
 
 ## Changelog
+
+### v4.8.0
+- New visual editor. All options can be set without YAML: sensor pickers for solar, grid, home, batteries and peak, switches, drop-downs for the styles, number fields with units, colour pickers and the names in the diagram.
+- Consumers are edited in a list: add, reorder with the arrows, remove, and open one to change sensor, name, icon and colour.
+- The editor speaks English, Dutch, French and German, like the card.
+- The YAML stays clean: empty fields and default values are not written, unchanged options stay exactly as they were, and colours are only written when you change them.
 
 ### v4.7.0
 - A yellow bar at the top lists sensors from the configuration that do not exist in Home Assistant (e.g. a typo in an `entity_id`), like the built-in cards do. Sensors that are only unavailable are not listed.
